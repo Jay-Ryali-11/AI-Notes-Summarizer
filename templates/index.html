@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Notes Summarizer</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap');
+
+        :root {
+            --bg-color: #f4f6f8;
+            --card-bg: #ffffff;
+            --primary-color: #3f51b5;
+            --secondary-color: #f50057;
+            --text-color: #333333;
+            --light-text-color: #757575;
+            --border-color: #e0e0e0;
+            --shadow-light: rgba(0, 0, 0, 0.05);
+            --shadow-medium: rgba(0, 0, 0, 0.1);
+        }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 40px;
+            min-height: 100vh;
+            margin: 0;
+            box-sizing: border-box;
+        }
+
+        .main-container {
+            width: 100%;
+            max-width: 900px;
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border-radius: 12px;
+            box-shadow: 0 4px 12px var(--shadow-light);
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .card.hidden {
+            display: none;
+        }
+
+        h1 {
+            font-size: 2.5em;
+            font-weight: 700;
+            color: var(--primary-color);
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        h2 {
+            font-size: 1.5em;
+            font-weight: 500;
+            color: var(--primary-color);
+            border-bottom: 2px solid var(--primary-color);
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+
+        label {
+            font-size: 1.1em;
+            font-weight: 500;
+            color: var(--light-text-color);
+            display: block;
+            margin-bottom: 10px;
+        }
+
+        textarea, input {
+            width: 100%;
+            padding: 15px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 1em;
+            box-sizing: border-box;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+            resize: vertical;
+        }
+        
+        textarea {
+            min-height: 150px;
+        }
+        
+        input {
+            height: 50px;
+        }
+
+        textarea:focus, input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(63, 81, 181, 0.2);
+        }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(45deg, #6dd5ed, #2193b0);
+            color: white;
+            font-size: 1.1em;
+            font-weight: 500;
+            cursor: pointer;
+            box-shadow: 0 4px 8px var(--shadow-medium);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px var(--shadow-medium);
+        }
+        
+        #generate-btn {
+             background: linear-gradient(45deg, #3f51b5, #5c6bc0);
+        }
+        
+        #send-btn {
+            background: linear-gradient(45deg, #f50057, #ff4081);
+        }
+
+        .status-message {
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: 500;
+            font-size: 1em;
+        }
+
+        .status-message.success {
+            background-color: #e8f5e9;
+            color: #4caf50;
+            border: 1px solid #c8e6c9;
+        }
+
+        .status-message.error {
+            background-color: #ffebee;
+            color: #e53935;
+            border: 1px solid #ffcdd2;
+        }
+        
+        .status-message.info {
+            background-color: #e3f2fd;
+            color: #2196f3;
+            border: 1px solid #bbdefb;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        #loading-indicator {
+            text-align: center;
+            color: var(--light-text-color);
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="main-container">
+        <h1>AI Notes Summarizer</h1>
+
+        <div class="card input-card">
+            <h2>1. Input Transcript & Instruction</h2>
+            <div>
+                <label for="file-upload">Upload Transcript File (.txt):</label>
+                <input type="file" id="file-upload" accept=".txt">
+            </div>
+            
+            <div style="text-align:center; margin: 10px 0;">-- OR --</div>
+            
+            <div>
+                <label for="transcript">Paste Transcript:</label>
+                <textarea id="transcript" placeholder="Paste your Notes notes or call transcript here..."></textarea>
+            </div>
+            <div>
+                <label for="instruction">Custom Instruction (Optional):</label>
+                <input type="text" id="instruction" placeholder="e.g., 'Summarize key decisions', 'Highlight action items and owners'">
+            </div>
+            <button id="generate-btn">Generate Summary</button>
+        </div>
+        
+        <div id="loading-indicator" class="hidden">Generating summary...</div>
+
+        <div id="output-card" class="card hidden">
+            <h2>2. Generated Summary & Share</h2>
+            <div>
+                <label for="summary">Generated Summary:</label>
+                <textarea id="summary"></textarea>
+            </div>
+            
+            <div>
+                <label for="recipients">Recipient Email(s):</label>
+                <input type="email" id="recipients" placeholder="e.g., john@example.com, jane@example.com">
+            </div>
+
+            <div>
+                <label for="subject">Email Subject (Optional):</label>
+                <input type="text" id="subject" placeholder="Notes Summary">
+            </div>
+            
+            <button id="send-btn">Send Summary via Email</button>
+            <div id="status-message" class="status-message"></div>
+        </div>
+
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const generateBtn = document.getElementById('generate-btn');
+            const sendBtn = document.getElementById('send-btn');
+            const transcriptInput = document.getElementById('transcript');
+            const fileInput = document.getElementById('file-upload');
+            const instructionInput = document.getElementById('instruction');
+            const summaryOutput = document.getElementById('summary');
+            const recipientsInput = document.getElementById('recipients');
+            const subjectInput = document.getElementById('subject');
+            const outputCard = document.getElementById('output-card');
+            const loadingIndicator = document.getElementById('loading-indicator');
+            const statusMessage = document.getElementById('status-message');
+
+            const showMessage = (message, type) => {
+                statusMessage.textContent = message;
+                statusMessage.className = `status-message ${type}`;
+            };
+
+            const hideMessage = () => {
+                statusMessage.textContent = '';
+                statusMessage.className = 'status-message';
+            };
+
+            fileInput.addEventListener('change', (event) => {
+                const file = event.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        transcriptInput.value = e.target.result;
+                    };
+                    reader.readAsText(file);
+                }
+            });
+
+            generateBtn.addEventListener('click', async () => {
+                let transcript = transcriptInput.value;
+                const instruction = instructionInput.value;
+                const file = fileInput.files[0];
+
+                if (!transcript.trim() && !file) {
+                    showMessage('Please paste your Notes transcript or upload a file.', 'error');
+                    return;
+                }
+                
+                hideMessage();
+                outputCard.classList.add('hidden');
+                loadingIndicator.classList.remove('hidden');
+
+                try {
+                    const formData = new FormData();
+                    formData.append('transcript', transcript);
+                    formData.append('instruction', instruction);
+
+                    const response = await fetch('/generate', {
+                        method: 'POST',
+                        body: formData,
+                    });
+
+                    const data = await response.json();
+
+                    loadingIndicator.classList.add('hidden');
+                    if (response.ok) {
+                        summaryOutput.value = data.summary;
+                        outputCard.classList.remove('hidden');
+                    } else {
+                        showMessage(data.error || 'Failed to generate summary.', 'error');
+                    }
+                } catch (error) {
+                    loadingIndicator.classList.add('hidden');
+                    showMessage('An unexpected error occurred.', 'error');
+                    console.error('Error:', error);
+                }
+            });
+
+            sendBtn.addEventListener('click', async () => {
+                const summary = summaryOutput.value;
+                const recipients = recipientsInput.value;
+                const subject = subjectInput.value;
+
+                if (!summary.trim()) {
+                    showMessage('Please generate a summary first.', 'error');
+                    return;
+                }
+                if (!recipients.trim()) {
+                    showMessage('Please enter recipient email address(es).', 'error');
+                    return;
+                }
+                
+                showMessage('Sending email...', 'info');
+
+                try {
+                    const formData = new FormData();
+                    formData.append('summary', summary);
+                    formData.append('recipients', recipients);
+                    formData.append('subject', subject);
+
+                    const response = await fetch('/send', {
+                        method: 'POST',
+                        body: formData,
+                    });
+
+                    const data = await response.json();
+
+                    if (response.ok) {
+                        showMessage(data.message || 'Email sent successfully!', 'success');
+                    } else {
+                        showMessage(data.error || 'Failed to send email.', 'error');
+                    }
+                } catch (error) {
+                    showMessage('An unexpected error occurred while sending email.', 'error');
+                    console.error('Error:', error);
+                }
+            });
+        });
+    </script>
+</body>
+</html>
